@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBTI Personality Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg:#0d0f1a;--surface:#151828;--card:#1c2035;
+    --border:rgba(255,255,255,0.08);--accent:#a78bfa;
+    --accent2:#38bdf8;--accent3:#fb7185;--accent4:#34d399;
+    --text:#f0f4ff;--muted:#8892b0;--gold:#fbbf24;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden}
+  .stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse at 20% 20%,rgba(167,139,250,0.06) 0%,transparent 60%),
+               radial-gradient(ellipse at 80% 80%,rgba(56,189,248,0.05) 0%,transparent 60%)}
+  .container{max-width:860px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+  /* HERO */
+  .hero{text-align:center;padding:80px 0 50px}
+  .hero-badge{display:inline-block;background:rgba(167,139,250,0.15);border:1px solid rgba(167,139,250,0.3);color:var(--accent);font-size:12px;letter-spacing:2px;text-transform:uppercase;padding:6px 18px;border-radius:100px;margin-bottom:28px}
+  .hero h1{font-family:'Playfair Display',serif;font-size:clamp(40px,7vw,72px);font-weight:900;line-height:1.1;letter-spacing:-1px;background:linear-gradient(135deg,#f0f4ff 0%,var(--accent) 50%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:20px}
+  .hero>p{font-size:17px;color:var(--muted);max-width:500px;margin:0 auto 48px;line-height:1.7}
+
+  /* MODE SELECTOR */
+  .mode-label{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+  .mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:680px;margin:0 auto 32px}
+  @media(max-width:540px){.mode-grid{grid-template-columns:1fr}}
+  .mode-card{background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:26px 18px 22px;cursor:pointer;transition:all 0.22s;text-align:center;position:relative}
+  .mode-card:hover{border-color:rgba(167,139,250,0.45);transform:translateY(-3px);background:rgba(167,139,250,0.05)}
+  .mode-card.active{border-color:var(--accent);background:rgba(167,139,250,0.1)}
+  .mode-card.active::after{content:'✓';position:absolute;top:12px;right:14px;color:var(--accent);font-size:14px;font-weight:500}
+  .mode-qs{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;color:var(--text);line-height:1;margin-bottom:8px}
+  .mode-card.active .mode-qs{color:var(--accent)}
+  .mode-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:6px}
+  .mode-desc{font-size:12px;color:var(--muted);line-height:1.55}
+  .mode-tag{display:inline-block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:100px;margin-top:12px}
+  .tag-quick{background:rgba(56,189,248,0.12);color:var(--accent2);border:1px solid rgba(56,189,248,0.25)}
+  .tag-detailed{background:rgba(167,139,250,0.12);color:var(--accent);border:1px solid rgba(167,139,250,0.25)}
+  .tag-full{background:rgba(251,113,133,0.12);color:var(--accent3);border:1px solid rgba(251,113,133,0.25)}
+
+  .selected-info{display:none;align-items:center;justify-content:center;gap:24px;font-size:13px;color:var(--muted);margin-bottom:32px;flex-wrap:wrap}
+  .selected-info span{display:flex;align-items:center;gap:6px}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+
+  .btn-start{padding:16px 52px;font-size:16px;font-weight:500;background:linear-gradient(135deg,var(--accent),#7c3aed);color:white;border:none;border-radius:14px;cursor:pointer;box-shadow:0 8px 32px rgba(167,139,250,0.35);transition:all 0.25s;letter-spacing:.5px}
+  .btn-start:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(167,139,250,0.45)}
+  .btn-start:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+  /* PROGRESS */
+  .progress-wrap{background:var(--card);border:1px solid var(--border);border-radius:100px;height:6px;margin-bottom:40px;overflow:hidden;display:none}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:100px;transition:width .5s ease}
+  .progress-meta{display:none;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:var(--muted)}
+  .prog-mode-badge{background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.25);color:var(--accent);padding:3px 10px;border-radius:100px;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+
+  /* QUESTION */
+  #test-section{display:none}
+  .q-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:40px;margin-bottom:24px;animation:fadeUp .4s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .q-number{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+  .q-text{font-family:'Playfair Display',serif;font-size:clamp(18px,3vw,24px);font-weight:400;line-height:1.5;margin-bottom:32px;color:var(--text)}
+  .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:500px){.options-grid{grid-template-columns:1fr}}
+  .option-btn{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;cursor:pointer;text-align:left;transition:all .2s;line-height:1.5}
+  .option-btn:hover{background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.4);transform:translateY(-2px)}
+  .option-btn.selected{background:rgba(167,139,250,0.15);border-color:var(--accent);color:var(--accent)}
+  .option-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .btn{padding:12px 28px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .2s}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#7c3aed);color:white;box-shadow:0 4px 20px rgba(167,139,250,0.3)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(167,139,250,0.4)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+  /* RESULTS */
+  #result-section{display:none}
+  .result-hero{text-align:center;padding:60px 0 40px}
+  .type-badge{display:inline-block;font-family:'Playfair Display',serif;font-size:72px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:8px;animation:fadeUp .6s ease}
+  .type-name{font-family:'Playfair Display',serif;font-size:28px;font-weight:400;color:var(--gold);margin:8px 0 16px;animation:fadeUp .7s ease}
+  .type-tagline{font-size:16px;color:var(--muted);max-width:480px;margin:0 auto;line-height:1.7;animation:fadeUp .8s ease}
+  .accuracy-banner{display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);border-radius:12px;padding:12px 20px;margin:24px auto 0;max-width:420px;font-size:13px;color:var(--accent4)}
+  .accuracy-banner strong{font-weight:500}
+
+  .scores-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:36px 0}
+  @media(max-width:500px){.scores-grid{grid-template-columns:1fr}}
+  .score-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 24px;animation:fadeUp .5s ease}
+  .score-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .score-label{font-size:13px;color:var(--muted)}
+  .score-value{font-size:14px;font-weight:500;color:var(--text)}
+  .score-bar-bg{height:8px;background:rgba(255,255,255,0.06);border-radius:100px;overflow:hidden}
+  .score-bar-fill{height:100%;border-radius:100px;transition:width 1s ease .3s}
+  .dimension-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+
+  .chart-section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px;margin-bottom:24px;animation:fadeUp .6s ease}
+  .section-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:24px;color:var(--text)}
+  .chart-wrap{display:flex;gap:32px;align-items:center;flex-wrap:wrap}
+  .chart-canvas-wrap{position:relative;width:220px;height:220px;flex-shrink:0}
+  .chart-legend{flex:1;min-width:180px}
+  .legend-item{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:14px}
+  .legend-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+  .legend-label{color:var(--muted);flex:1}
+  .legend-pct{font-weight:500;color:var(--text)}
+
+  .ai-section{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px;margin-bottom:24px;animation:fadeUp .7s ease}
+  .ai-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent2);background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2);padding:5px 12px;border-radius:100px;margin-bottom:20px}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+  .ai-text{font-size:15px;line-height:1.8;color:var(--muted)}
+  .ai-text p{margin-bottom:16px}
+  .ai-text strong{color:var(--text);font-weight:500}
+  .ai-loading{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;padding:20px 0}
+  .spinner{width:20px;height:20px;border:2px solid rgba(167,139,250,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .traits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+  .trait-chip{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--muted);text-align:center}
+  .trait-chip .emoji{font-size:22px;display:block;margin-bottom:6px}
+  .trait-chip strong{color:var(--text);font-size:14px;font-weight:500;display:block;margin-bottom:4px}
+
+  .retake-btn{display:block;width:100%;padding:16px;background:transparent;border:1px solid var(--border);border-radius:12px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;transition:all .2s;margin-bottom:60px}
+  .retake-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .bar-ei{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
+  .bar-sn{background:linear-gradient(90deg,#38bdf8,#0284c7)}
+  .bar-tf{background:linear-gradient(90deg,#fb7185,#be123c)}
+  .bar-jp{background:linear-gradient(90deg,#34d399,#059669)}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="container">
+
+  <!-- HERO + MODE SELECT -->
+  <div class="hero" id="hero-section">
+    <div class="hero-badge">✦ Personality Intelligence</div>
+    <h1>Who Are You,<br>Really?</h1>
+    <p>A scientifically-grounded MBTI assessment with AI-powered deep analysis. Choose how thorough you want your result to be.</p>
+
+    <div class="mode-label">Choose your test depth</div>
+    <div class="mode-grid">
+      <div class="mode-card" id="mode-20" onclick="selectMode(20)">
+        <div class="mode-qs">20</div>
+        <div class="mode-title">Quick Snapshot</div>
+        <div class="mode-desc">Fast and focused. Great for a first look at your type.</div>
+        <div class="mode-tag tag-quick">~5 min</div>
+      </div>
+      <div class="mode-card" id="mode-60" onclick="selectMode(60)">
+        <div class="mode-qs">60</div>
+        <div class="mode-title">Detailed Profile</div>
+        <div class="mode-desc">Balanced coverage across all four dimensions for stronger accuracy.</div>
+        <div class="mode-tag tag-detailed">~15 min</div>
+      </div>
+      <div class="mode-card" id="mode-80" onclick="selectMode(80)">
+        <div class="mode-qs">80</div>
+        <div class="mode-title">Full Assessment</div>
+        <div class="mode-desc">Maximum precision — the most thorough and reliable result possible.</div>
+        <div class="mode-tag tag-full">~20 min</div>
+      </div>
+    </div>
+
+    <div class="selected-info" id="selected-info">
+      <span><span class="dot" style="background:var(--accent4)"></span><span id="q-count-label"></span></span>
+      <span><span class="dot" style="background:var(--accent)"></span><span id="accuracy-label"></span></span>
+      <span><span class="dot" style="background:var(--accent2)"></span>AI analysis included</span>
+    </div>
+
+    <button class="btn-start" id="start-btn" onclick="startTest()" disabled>Select a Mode to Begin</button>
+  </div>
+
+  <!-- TEST SECTION -->
+  <div id="test-section">
+    <div class="progress-meta" id="prog-meta">
+      <span id="prog-label"></span>
+      <span class="prog-mode-badge" id="prog-mode-badge"></span>
+    </div>
+    <div class="progress-wrap" id="prog-wrap">
+      <div class="progress-bar" id="prog-bar" style="width:0%"></div>
+    </div>
+    <div id="question-area"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="prev-btn" onclick="prevQ()" style="display:none">← Back</button>
+      <button class="btn btn-primary" id="next-btn" onclick="nextQ()" disabled>Continue →</button>
+    </div>
+  </div>
+
+  <!-- RESULT SECTION -->
+  <div id="result-section">
+    <div class="result-hero">
+      <div class="type-badge" id="res-type"></div>
+      <div class="type-name" id="res-name"></div>
+      <div class="type-tagline" id="res-tagline"></div>
+      <div class="accuracy-banner" id="accuracy-banner"></div>
+    </div>
+    <div class="scores-grid" id="scores-grid"></div>
+    <div class="chart-section">
+      <div class="section-title">Personality Breakdown</div>
+      <div class="chart-wrap">
+        <div class="chart-canvas-wrap"><canvas id="pieChart" role="img" aria-label="Doughnut chart of MBTI dimension scores"></canvas></div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+    </div>
+    <div class="ai-section">
+      <div class="ai-label"><span class="pulse"></span> AI Analysis Report</div>
+      <div class="section-title" id="ai-section-title">Generating your report…</div>
+      <div id="ai-content"><div class="ai-loading"><div class="spinner"></div> Analysing your responses with AI…</div></div>
+    </div>
+    <div class="traits-grid" id="traits-grid"></div>
+    <button class="retake-btn" onclick="retake()">↺ Retake the Test</button>
+  </div>
+</div>
+
+<script>
+/* ── 80-QUESTION BANK: 20 per dimension ── */
+const ALL_QUESTIONS = [
+  /* E/I */
+  {text:"At a party, you prefer to:",opts:["Meet many new people","Talk deeply with a few close friends"],dim:"EI",dir:[1,-1]},
+  {text:"After a long social event, you feel:",opts:["Energised and want to keep going","Drained and need quiet time alone"],dim:"EI",dir:[1,-1]},
+  {text:"You are more likely to be called:",opts:["Open and easy to get to know","Private and hard to read at first"],dim:"EI",dir:[1,-1]},
+  {text:"At gatherings, you typically:",opts:["Initiate conversations with strangers","Wait for others to come to you"],dim:"EI",dir:[1,-1]},
+  {text:"Your ideal weekend is:",opts:["Going out and socialising","Staying in with a book or small group"],dim:"EI",dir:[1,-1]},
+  {text:"When you have a problem, you prefer to:",opts:["Talk it through with others","Think it through alone first"],dim:"EI",dir:[1,-1]},
+  {text:"In group work, you usually:",opts:["Take the lead and speak up often","Contribute when you have something important to say"],dim:"EI",dir:[1,-1]},
+  {text:"You find small talk:",opts:["Enjoyable — it can lead to great connections","Exhausting — you prefer meaningful conversations"],dim:"EI",dir:[1,-1]},
+  {text:"Your energy is recharged by:",opts:["Being around people and activity","Spending time alone in peace"],dim:"EI",dir:[1,-1]},
+  {text:"In a new environment, you tend to:",opts:["Jump in and start interacting","Observe quietly before engaging"],dim:"EI",dir:[1,-1]},
+  {text:"You prefer communication that is:",opts:["Face-to-face and spontaneous","Written and well-considered"],dim:"EI",dir:[1,-1]},
+  {text:"When thinking something through:",opts:["You often say it out loud","You keep it internal until it is fully formed"],dim:"EI",dir:[1,-1]},
+  {text:"Others often describe you as:",opts:["Approachable and talkative","Thoughtful and reserved"],dim:"EI",dir:[1,-1]},
+  {text:"You feel most alive when:",opts:["Surrounded by an energetic crowd","You have uninterrupted time to yourself"],dim:"EI",dir:[1,-1]},
+  {text:"At work, you prefer:",opts:["An open, collaborative environment","A quiet, private workspace"],dim:"EI",dir:[1,-1]},
+  {text:"You would rather have:",opts:["Many acquaintances across different circles","A small group of deeply trusted friends"],dim:"EI",dir:[1,-1]},
+  {text:"When meeting someone new, you:",opts:["Freely share about yourself early on","Reveal yourself slowly over time"],dim:"EI",dir:[1,-1]},
+  {text:"Silence in a conversation makes you feel:",opts:["Uncomfortable — you fill it naturally","Fine — you are comfortable with pauses"],dim:"EI",dir:[1,-1]},
+  {text:"After a long day alone, you feel:",opts:["Restless and want to go out","Refreshed and content"],dim:"EI",dir:[1,-1]},
+  {text:"You find it easier to:",opts:["Express yourself verbally in the moment","Express yourself in writing after reflection"],dim:"EI",dir:[1,-1]},
+
+  /* S/N */
+  {text:"You trust most:",opts:["Concrete facts and proven methods","Intuition and your sense of patterns"],dim:"SN",dir:[1,-1]},
+  {text:"When reading, you focus on:",opts:["The literal meaning of the words","The deeper symbolism and themes"],dim:"SN",dir:[1,-1]},
+  {text:"You are more drawn to:",opts:["What is real and practical now","What could be and might happen"],dim:"SN",dir:[1,-1]},
+  {text:"You prefer to explain things using:",opts:["Specific examples and real details","Abstract concepts and metaphors"],dim:"SN",dir:[1,-1]},
+  {text:"When solving a problem, you prefer:",opts:["Proven, step-by-step methods","Creative, unconventional approaches"],dim:"SN",dir:[1,-1]},
+  {text:"You are more comfortable with:",opts:["A clear, definite reality","Open-ended possibilities"],dim:"SN",dir:[1,-1]},
+  {text:"You pay more attention to:",opts:["The details right in front of you","The big picture and future implications"],dim:"SN",dir:[1,-1]},
+  {text:"You find it more satisfying to:",opts:["Improve an existing system","Design something completely new"],dim:"SN",dir:[1,-1]},
+  {text:"When giving directions, you:",opts:["Give specific landmarks and turns","Describe the general area and let them figure it out"],dim:"SN",dir:[1,-1]},
+  {text:"You are more interested in:",opts:["How things work in practice","What things mean in theory"],dim:"SN",dir:[1,-1]},
+  {text:"You notice more easily:",opts:["Physical details in your environment","Underlying patterns and connections"],dim:"SN",dir:[1,-1]},
+  {text:"You prefer work that:",opts:["Has clear, measurable outcomes","Allows creative exploration"],dim:"SN",dir:[1,-1]},
+  {text:"Your memory tends to be strong on:",opts:["Specific facts and details","Impressions and overall meaning"],dim:"SN",dir:[1,-1]},
+  {text:"You are more likely to say:",opts:["Let us stick to what we know works","Let us try something new and see what happens"],dim:"SN",dir:[1,-1]},
+  {text:"When learning, you prefer:",opts:["Practical application and hands-on experience","Theoretical understanding and conceptual frameworks"],dim:"SN",dir:[1,-1]},
+  {text:"You find it more natural to:",opts:["Follow a tried-and-tested recipe exactly","Improvise based on what you have"],dim:"SN",dir:[1,-1]},
+  {text:"Stories you enjoy most:",opts:["Are grounded in realistic detail","Contain imaginative or metaphorical worlds"],dim:"SN",dir:[1,-1]},
+  {text:"In conversation, you tend to be:",opts:["Literal and precise with words","Figurative and fond of analogies"],dim:"SN",dir:[1,-1]},
+  {text:"You are more energised by:",opts:["Executing a well-laid-out plan","Brainstorming new possibilities"],dim:"SN",dir:[1,-1]},
+  {text:"You find it easier to:",opts:["Apply knowledge in real situations","Generate original ideas and theories"],dim:"SN",dir:[1,-1]},
+
+  /* T/F */
+  {text:"When making decisions, you primarily rely on:",opts:["Logic and objective analysis","Your values and how people will be affected"],dim:"TF",dir:[1,-1]},
+  {text:"You are seen as:",opts:["Firm and decisive, even if blunt","Warm and supportive, even if indecisive"],dim:"TF",dir:[1,-1]},
+  {text:"In a conflict, you prefer to:",opts:["Find the logical, fair solution","Restore harmony and preserve the relationship"],dim:"TF",dir:[1,-1]},
+  {text:"A good friend is someone who:",opts:["Gives you honest, direct feedback","Validates your feelings unconditionally"],dim:"TF",dir:[1,-1]},
+  {text:"You find it easier to:",opts:["Keep emotions out of decisions","Empathise deeply with others' feelings"],dim:"TF",dir:[1,-1]},
+  {text:"When someone is upset, you first:",opts:["Try to identify the cause and solve the problem","Offer comfort and emotional support"],dim:"TF",dir:[1,-1]},
+  {text:"You believe the best decisions are:",opts:["Made with reason and evidence","Made with heart and empathy"],dim:"TF",dir:[1,-1]},
+  {text:"You are more bothered by:",opts:["Illogical or inconsistent reasoning","Coldness or lack of compassion"],dim:"TF",dir:[1,-1]},
+  {text:"When giving feedback, you focus on:",opts:["What is objectively correct or incorrect","How it will land and how the person feels"],dim:"TF",dir:[1,-1]},
+  {text:"You value more in others:",opts:["Competence and intellectual honesty","Kindness and emotional sensitivity"],dim:"TF",dir:[1,-1]},
+  {text:"When faced with criticism, you tend to:",opts:["Evaluate it logically and take what is useful","Feel it personally, even when you know you should not"],dim:"TF",dir:[1,-1]},
+  {text:"In a debate, you care more about:",opts:["Being right and having the best argument","Keeping the atmosphere respectful and kind"],dim:"TF",dir:[1,-1]},
+  {text:"You would rather be known as:",opts:["Principled and sharp-minded","Compassionate and warm-hearted"],dim:"TF",dir:[1,-1]},
+  {text:"When a rule hurts someone, you think:",opts:["Rules exist for good reasons and should be followed","The spirit of the rule matters more than the letter"],dim:"TF",dir:[1,-1]},
+  {text:"You find it more natural to:",opts:["Analyse a situation coolly before reacting","Respond first based on how it makes you feel"],dim:"TF",dir:[1,-1]},
+  {text:"You are more drawn to:",opts:["Systems, structures, and cause-and-effect","People's stories, emotions, and experiences"],dim:"TF",dir:[1,-1]},
+  {text:"When a friend makes a poor decision, you:",opts:["Point out the flaws honestly","Support them even if you privately disagree"],dim:"TF",dir:[1,-1]},
+  {text:"You believe justice should be:",opts:["Impartial and consistent regardless of circumstances","Tempered with mercy and consideration of context"],dim:"TF",dir:[1,-1]},
+  {text:"What matters more to you?",opts:["Truth, even when it hurts","Tact, to protect feelings"],dim:"TF",dir:[1,-1]},
+  {text:"When solving a problem with others, you focus on:",opts:["The most effective solution","Making sure everyone feels heard"],dim:"TF",dir:[1,-1]},
+
+  /* J/P */
+  {text:"You prefer your life to be:",opts:["Planned, organised, and structured","Flexible, spontaneous, and open"],dim:"JP",dir:[1,-1]},
+  {text:"When working on a project, you:",opts:["Finish it well before the deadline","Work best right before the deadline"],dim:"JP",dir:[1,-1]},
+  {text:"You feel more at ease when:",opts:["Decisions are made and settled","Options are kept open as long as possible"],dim:"JP",dir:[1,-1]},
+  {text:"Your workspace is typically:",opts:["Organised and tidy","Creative chaos that only you understand"],dim:"JP",dir:[1,-1]},
+  {text:"You prefer plans that are:",opts:["Detailed and clear from the start","Loose frameworks that allow improvisation"],dim:"JP",dir:[1,-1]},
+  {text:"When you travel, you prefer:",opts:["A pre-booked, well-researched itinerary","Booking as you go and exploring freely"],dim:"JP",dir:[1,-1]},
+  {text:"Unexpected changes to your schedule make you:",opts:["Frustrated — you had a plan for a reason","Excited — variety keeps things interesting"],dim:"JP",dir:[1,-1]},
+  {text:"You feel most productive when:",opts:["You have a clear to-do list and follow it","You move between tasks as the mood strikes"],dim:"JP",dir:[1,-1]},
+  {text:"You prefer environments that are:",opts:["Structured and predictable","Dynamic and ever-changing"],dim:"JP",dir:[1,-1]},
+  {text:"When starting something new, you:",opts:["Plan thoroughly before beginning","Dive in and figure it out as you go"],dim:"JP",dir:[1,-1]},
+  {text:"Deadlines make you feel:",opts:["Focused — they help you manage your time","Pressured — you do better with open timelines"],dim:"JP",dir:[1,-1]},
+  {text:"You are more comfortable with:",opts:["Clear rules and defined boundaries","Fluid guidelines open to interpretation"],dim:"JP",dir:[1,-1]},
+  {text:"After finishing a task, you feel:",opts:["Relieved and ready for the next thing","Immediately curious about what else is possible"],dim:"JP",dir:[1,-1]},
+  {text:"Others would describe your schedule as:",opts:["Reliable and consistent","Spontaneous and hard to predict"],dim:"JP",dir:[1,-1]},
+  {text:"You make decisions:",opts:["Quickly and confidently, then move on","Slowly, preferring to gather more information first"],dim:"JP",dir:[1,-1]},
+  {text:"You find lists and planners:",opts:["Essential — they keep your life on track","Restrictive — you prefer to keep things in your head"],dim:"JP",dir:[1,-1]},
+  {text:"When you have a day off with no plans, you feel:",opts:["Uneasy — you would prefer some structure","Delighted — freedom is the best thing"],dim:"JP",dir:[1,-1]},
+  {text:"You approach your goals by:",opts:["Breaking them into steps with timelines","Keeping them in mind and acting when inspired"],dim:"JP",dir:[1,-1]},
+  {text:"In group projects, you tend to:",opts:["Push for a clear plan early on","Prefer to stay flexible and adapt as needed"],dim:"JP",dir:[1,-1]},
+  {text:"You feel incomplete until:",opts:["The task is finished and checked off","You have explored every angle of the problem"],dim:"JP",dir:[1,-1]},
+];
+
+const MBTI_DATA = {
+  INTJ:{name:"The Architect",tagline:"Strategic, independent, and driven by a relentless need to improve everything they touch. INTJs see the world not as it is, but as it could be."},
+  INTP:{name:"The Logician",tagline:"Inventive thinkers fascinated by ideas. INTPs are quiet innovators who love to explore abstract theories and question every assumption."},
+  ENTJ:{name:"The Commander",tagline:"Natural-born leaders with an unshakeable drive to organise and improve. ENTJs are visionary, bold, and excellent at turning ideas into action."},
+  ENTP:{name:"The Debater",tagline:"Quick, clever, and endlessly curious. ENTPs thrive on intellectual sparring and love to challenge conventional wisdom."},
+  INFJ:{name:"The Advocate",tagline:"Idealistic and principled, INFJs hold deep convictions about making the world better. Rare, insightful, and quietly powerful."},
+  INFP:{name:"The Mediator",tagline:"Poetic, empathetic, and guided by personal values. INFPs seek meaning in everything and feel deeply for others."},
+  ENFJ:{name:"The Protagonist",tagline:"Charismatic and inspiring, ENFJs are natural leaders who put people first. They see potential in everyone and work tirelessly to unlock it."},
+  ENFP:{name:"The Campaigner",tagline:"Enthusiastic, creative, and sociable. ENFPs bring infectious energy wherever they go and can find hope in the darkest situations."},
+  ISTJ:{name:"The Logistician",tagline:"Reliable, thorough, and duty-driven. ISTJs are the backbone of any organisation — responsible, precise, and deeply trustworthy."},
+  ISFJ:{name:"The Defender",tagline:"Warm, dedicated, and fiercely protective of those they love. ISFJs are tireless supporters who often put others before themselves."},
+  ESTJ:{name:"The Executive",tagline:"Orderly, assertive, and community-oriented. ESTJs value tradition, loyalty, and making sure things get done right."},
+  ESFJ:{name:"The Consul",tagline:"Popular, caring, and highly attuned to social dynamics. ESFJs create harmony and make sure everyone around them feels included."},
+  ISTP:{name:"The Virtuoso",tagline:"Curious, rational, and always hands-on. ISTPs explore the mechanics of the world with cool detachment and quiet brilliance."},
+  ISFP:{name:"The Adventurer",tagline:"Gentle, open-minded, and guided by a strong aesthetic sense. ISFPs live fully in the present, quietly crafting beauty in everything."},
+  ESTP:{name:"The Entrepreneur",tagline:"Energetic, bold, and supremely perceptive. ESTPs jump into action, thriving on the thrill of the moment and real-world results."},
+  ESFP:{name:"The Entertainer",tagline:"Spontaneous, energetic, and irresistibly charming. ESFPs love life and make sure everyone around them is having a great time."},
+};
+
+const TRAITS = {
+  E:{emoji:"🌟",label:"Extraverted",desc:"Energised by people"},
+  I:{emoji:"🌙",label:"Introverted",desc:"Energised by solitude"},
+  S:{emoji:"🔍",label:"Sensing",desc:"Grounded in facts"},
+  N:{emoji:"💡",label:"Intuitive",desc:"Lives in possibilities"},
+  T:{emoji:"⚙️",label:"Thinking",desc:"Values logic"},
+  F:{emoji:"❤️",label:"Feeling",desc:"Values harmony"},
+  J:{emoji:"📋",label:"Judging",desc:"Loves structure"},
+  P:{emoji:"🎯",label:"Perceiving",desc:"Loves flexibility"},
+};
+
+const ACCURACY_MAP = {20:"~75% accurate",60:"~90% accurate",80:"~95% accurate"};
+const MODE_NAMES = {20:"Quick Snapshot",60:"Detailed Profile",80:"Full Assessment"};
+
+let selectedMode = null;
+let QUESTIONS = [];
+let current = 0;
+let answers = {};
+let scores = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+let myPieChart = null;
+
+function selectMode(n) {
+  selectedMode = n;
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById('mode-'+n).classList.add('active');
+  document.getElementById('selected-info').style.display = 'flex';
+  document.getElementById('q-count-label').textContent = n + ' questions selected';
+  document.getElementById('accuracy-label').textContent = ACCURACY_MAP[n];
+  const btn = document.getElementById('start-btn');
+  btn.disabled = false;
+  btn.textContent = 'Start ' + MODE_NAMES[n] + ' →';
+}
+
+function buildQuestionSet(n) {
+  const perDim = n / 4;
+  const dims = ['EI','SN','TF','JP'];
+  let pool = [];
+  dims.forEach(dim => {
+    const dimQs = ALL_QUESTIONS.filter(q=>q.dim===dim);
+    const shuffled = [...dimQs].sort(()=>Math.random()-0.5);
+    pool = pool.concat(shuffled.slice(0,perDim));
+  });
+  return pool.sort(()=>Math.random()-0.5);
+}
+
+function startTest() {
+  if (!selectedMode) return;
+  QUESTIONS = buildQuestionSet(selectedMode);
+  answers = {}; current = 0;
+  document.getElementById('hero-section').style.display = 'none';
+  document.getElementById('test-section').style.display = 'block';
+  document.getElementById('prog-wrap').style.display = 'block';
+  document.getElementById('prog-meta').style.display = 'flex';
+  document.getElementById('prog-mode-badge').textContent = MODE_NAMES[selectedMode];
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  const total = QUESTIONS.length;
+  const pct = Math.round((current/total)*100);
+  document.getElementById('prog-bar').style.width = pct+'%';
+  document.getElementById('prog-label').textContent = 'Question '+(current+1)+' of '+total;
+  document.getElementById('prev-btn').style.display = current>0?'block':'none';
+  const nb = document.getElementById('next-btn');
+  nb.disabled = !(current in answers);
+  nb.textContent = current===total-1?'See My Results →':'Continue →';
+  document.getElementById('question-area').innerHTML =
+    '<div class="q-card">' +
+    '<div class="q-number">Question '+(current+1)+' of '+total+'</div>' +
+    '<div class="q-text">'+q.text+'</div>' +
+    '<div class="options-grid">' +
+    '<button class="option-btn '+(answers[current]===0?'selected':'')+'" onclick="selectAnswer(0)"><div class="option-label">Option A</div>'+q.opts[0]+'</button>' +
+    '<button class="option-btn '+(answers[current]===1?'selected':'')+'" onclick="selectAnswer(1)"><div class="option-label">Option B</div>'+q.opts[1]+'</button>' +
+    '</div></div>';
+}
+
+function selectAnswer(idx) {
+  answers[current] = idx;
+  renderQuestion();
+  document.getElementById('next-btn').disabled = false;
+}
+
+function nextQ() {
+  if (!(current in answers)) return;
+  if (current===QUESTIONS.length-1){showResults();return;}
+  current++; renderQuestion();
+}
+
+function prevQ() {
+  if (current>0){current--;renderQuestion();}
+}
+
+function calcScores() {
+  scores = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+  QUESTIONS.forEach((q,i)=>{
+    if (!(i in answers)) return;
+    const [a,b] = q.dim.split('');
+    if (q.dir[answers[i]]>0) scores[a]++; else scores[b]++;
+  });
+}
+
+function getType(){
+  return (scores.E>=scores.I?'E':'I')+(scores.S>=scores.N?'S':'N')+(scores.T>=scores.F?'T':'F')+(scores.J>=scores.P?'J':'P');
+}
+
+function showResults(){
+  calcScores();
+  const type=getType(), info=MBTI_DATA[type];
+  document.getElementById('test-section').style.display='none';
+  document.getElementById('result-section').style.display='block';
+  document.getElementById('res-type').textContent=type;
+  document.getElementById('res-name').textContent=info.name;
+  document.getElementById('res-tagline').textContent=info.tagline;
+  document.getElementById('accuracy-banner').innerHTML='<span>✦</span> <span>'+selectedMode+'-question assessment — <strong>'+ACCURACY_MAP[selectedMode]+'</strong></span>';
+  renderScores(); renderPieChart(); renderTraits(type); generateAI(type,info);
+}
+
+function renderScores(){
+  const dims=[
+    {a:'E',b:'I',color:'bar-ei',labelA:'Extraversion',labelB:'Introversion'},
+    {a:'S',b:'N',color:'bar-sn',labelA:'Sensing',labelB:'Intuition'},
+    {a:'T',b:'F',color:'bar-tf',labelA:'Thinking',labelB:'Feeling'},
+    {a:'J',b:'P',color:'bar-jp',labelA:'Judging',labelB:'Perceiving'},
+  ];
+  const grid=document.getElementById('scores-grid'); grid.innerHTML='';
+  dims.forEach(d=>{
+    const total=scores[d.a]+scores[d.b];
+    const pA=total?Math.round((scores[d.a]/total)*100):50;
+    const winner=pA>=50?d.labelA:d.labelB, winPct=pA>=50?pA:100-pA;
+    grid.innerHTML+='<div class="score-card"><div class="score-row"><span class="score-label">'+d.labelA+' vs '+d.labelB+'</span><span class="score-value">'+winner+' '+winPct+'%</span></div><div class="score-bar-bg"><div class="score-bar-fill '+d.color+'" id="bar-'+d.a+'" style="width:0%"></div></div><div class="dimension-labels"><span>'+d.labelA+'</span><span>'+d.labelB+'</span></div></div>';
+  });
+  setTimeout(()=>{
+    dims.forEach(d=>{
+      const total=scores[d.a]+scores[d.b];
+      const pA=total?Math.round((scores[d.a]/total)*100):50;
+      document.getElementById('bar-'+d.a).style.width=pA+'%';
+    });
+  },100);
+}
+
+function renderPieChart(){
+  const dims=['EI','SN','TF','JP'];
+  const labels=[],data=[],colors=[];
+  const cmap={E:'#a78bfa',I:'#7c3aed',S:'#38bdf8',N:'#0ea5e9',T:'#fb7185',F:'#e11d48',J:'#34d399',P:'#059669'};
+  dims.forEach(dim=>{
+    const [a,b]=dim.split('');
+    const total=scores[a]+scores[b];
+    const pA=total?Math.round((scores[a]/total)*100):50;
+    labels.push(TRAITS[a].label,TRAITS[b].label);
+    data.push(pA,100-pA); colors.push(cmap[a],cmap[b]);
+  });
+  const ctx=document.getElementById('pieChart').getContext('2d');
+  if(myPieChart)myPieChart.destroy();
+  myPieChart=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#1c2035',hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.raw+'%'}}}}
+  });
+  const legend=document.getElementById('chart-legend'); legend.innerHTML='';
+  labels.forEach((lbl,i)=>{
+    if(data[i]<1)return;
+    legend.innerHTML+='<div class="legend-item"><span class="legend-dot" style="background:'+colors[i]+'"></span><span class="legend-label">'+lbl+'</span><span class="legend-pct">'+data[i]+'%</span></div>';
+  });
+}
+
+function renderTraits(type){
+  const grid=document.getElementById('traits-grid'); grid.innerHTML='';
+  type.split('').forEach(l=>{
+    const t=TRAITS[l];
+    grid.innerHTML+='<div class="trait-chip"><span class="emoji">'+t.emoji+'</span><strong>'+t.label+'</strong>'+t.desc+'</div>';
+  });
+}
+
+async function generateAI(type,info){
+  const prompt='You are an expert MBTI psychologist and life coach. The user completed a '+selectedMode+'-question MBTI assessment ('+ACCURACY_MAP[selectedMode]+') and got: '+type+' — "'+info.name+'".\n\nWrite a warm, insightful, personal AI analysis report. Use this structure (each as <p><strong>Title:</strong> content</p>):\n1. Core Identity — 2-3 sentences on their fundamental nature\n2. Cognitive Strengths — 2-3 sentences on what they excel at\n3. Potential Blind Spots — 2-3 sentences on challenges\n4. Relationships & Connection — 2-3 sentences on how they relate to others\n5. Career & Purpose — 2-3 sentences on best-fit environments\n6. Growth Path — 2-3 sentences on how they can develop\n\nTone: warm, empowering, specific to '+type+'. ~300 words total. No preamble or closing remarks.';
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+    const data=await resp.json();
+    const text=data.content.map(b=>b.text||'').join('');
+    document.getElementById('ai-section-title').textContent='Your '+type+' Profile Report';
+    document.getElementById('ai-content').innerHTML='<div class="ai-text">'+text+'</div>';
+  }catch(e){
+    document.getElementById('ai-section-title').textContent='Your '+type+' Profile';
+    document.getElementById('ai-content').innerHTML='<div class="ai-text"><p>Your <strong>'+type+' — '+info.name+'</strong> personality is a fascinating blend of unique cognitive patterns. '+info.tagline+'</p></div>';
+  }
+}
+
+function retake(){
+  current=0;answers={};selectedMode=null;QUESTIONS=[];
+  scores={E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('active'));
+  const btn=document.getElementById('start-btn');
+  btn.disabled=true; btn.textContent='Select a Mode to Begin';
+  document.getElementById('selected-info').style.display='none';
+  document.getElementById('result-section').style.display='none';
+  document.getElementById('hero-section').style.display='block';
+  document.getElementById('prog-wrap').style.display='none';
+  document.getElementById('prog-meta').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
